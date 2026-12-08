@@ -100,9 +100,7 @@
           </button>
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">FXBET MOB CASH</h1>
         </div>
-        <button type="button" onclick="addFloat()" class="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg">
-          + Top Up
-        </button>
+        <span class="text-[11px] font-semibold text-slate-500">Secure Agent Portal</span>
 
         <div id="top-menu" class="hidden absolute top-14 left-4 z-30 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 space-y-1">
           <button type="button" onclick="openCommissionView()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center justify-between">
@@ -144,9 +142,7 @@
               </div>
               <div class="text-[11px] text-slate-500 mt-0.5">Min Withdrawal: Rs. 10,000</div>
             </div>
-            <button type="button" onclick="addTestCommission()" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg shrink-0">
-              +10,000 Com
-            </button>
+            <span class="text-[10px] text-slate-400">Server verified</span>
           </div>
 
           <button type="button" onclick="toggleCommRequestForm()" class="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition">
@@ -328,54 +324,16 @@
 
   </div>
 
-  <!-- Firebase Firestore Module for Registered ID Verification & Deposit -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import {
-      getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCBRgFWPwZuxR4IT1rWciEyz4aZ-8CeE6E",
-      authDomain: "luckybet-ce14b.firebaseapp.com",
-      projectId: "luckybet-ce14b",
-      storageBucket: "luckybet-ce14b.firebasestorage.app",
-      messagingSenderId: "196934113642",
-      appId: "1:196934113642:web:0013306a4a6e3a0e622d13",
-      measurementId: "G-9F4ETC064M"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    // Register වූ ID එකක්ද කියලා පරීක්ෂා කර Deposit කිරීම
+  <!-- Secure transaction bridge. Configure window.fxbetBackend from a trusted server integration. -->
+  <script>
+    // The browser must never write wallet balances or generate trusted withdrawal codes.
+    // Backend methods must authenticate the agent and perform atomic Firestore transactions.
+    window.fxbetBackend = window.fxbetBackend || null;
     window.processRegisteredUserDeposit = async function (userId, amount) {
-      const cleanId = String(userId).trim();
-      const playerRef = doc(db, 'players', cleanId);
-      const snap = await getDoc(playerRef);
-
-      if (!snap.exists() || snap.data()?.registered !== true) {
-        return {
-          ok: false,
-          message: 'මෙම User ID එක Register වී නොමැත! Register වෙද්දී ලැබුණු ID වලට පමණක් Deposit කළ හැක.'
-        };
+      if (!window.fxbetBackend || typeof window.fxbetBackend.deposit !== 'function') {
+        throw new Error('Secure deposit service is not configured. Contact the system manager.');
       }
-
-      // Player ගේ balance එකට මුදල එකතු කිරීම
-      await updateDoc(playerRef, {
-        balance: increment(amount),
-        lastDepositAt: serverTimestamp()
-      });
-
-      // Deposit log එකක් save කිරීම
-      await addDoc(collection(db, 'deposits'), {
-        profileId: cleanId,
-        amount: amount,
-        agentEpos: 'FX-1185658',
-        createdAt: serverTimestamp()
-      });
-
-      return { ok: true };
+      return await window.fxbetBackend.deposit({ userId: String(userId).trim(), amount: Number(amount) });
     };
   </script>
 
@@ -384,7 +342,7 @@
     const AUTH_KEY = 'fxbet_mobcash_logged_in_v6';
 
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-      balance: 50000,
+      balance: 0,
       commissionBalance: 0,
       limit: 100000,
       history: [],
@@ -397,7 +355,7 @@
     }
 
     function checkAuth() {
-      const loggedIn = sessionStorage.getItem(AUTH_KEY) === 'true';
+      const loggedIn = Boolean(sessionStorage.getItem(AUTH_KEY));
       document.getElementById('login-screen').classList.toggle('hidden', loggedIn);
       document.getElementById('app-screen').classList.toggle('hidden', !loggedIn);
     }
@@ -408,15 +366,38 @@
       const p = document.getElementById('login-pass').value.trim();
       const errEl = document.getElementById('login-error');
 
-      if (u === '2000' && p === '123') {
-        errEl.classList.add('hidden');
+      if (!u || !p) {
+        errEl.textContent = 'Username සහ Password ඇතුළත් කරන්න.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      // Authentication must be verified by a trusted backend (never hardcoded in HTML).
+      if (!window.fxbetBackend || typeof window.fxbetBackend.login !== 'function') {
+        errEl.textContent = 'Agent authentication service එක configure කර නැත. Manager අමතන්න.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      window.fxbetBackend.login({ username: u, password: p }).then(result => {
+        if (!result || result.ok !== true) throw new Error('Login verification failed.');
+        // UI flag only; backend must authenticate each request using a Secure, HttpOnly cookie.
         sessionStorage.setItem(AUTH_KEY, 'true');
+        errEl.classList.add('hidden');
         e.target.reset();
         checkAuth();
-        render();
-      } else {
+        if (result.account) window.fxbetAgentAccount = result.account;
+        if (typeof window.fxbetBackend.getAgentState === 'function') {
+          return window.fxbetBackend.getAgentState().then(remote => {
+            if (remote && Number.isFinite(Number(remote.balance)) && Number.isFinite(Number(remote.commissionBalance))) {
+              state.balance = Number(remote.balance);
+              state.commissionBalance = Number(remote.commissionBalance);
+              save();
+            }
+          });
+        }
+      }).catch(error => {
+        errEl.textContent = error.message || 'Login failed.';
         errEl.classList.remove('hidden');
-      }
+      });
     }
 
     function toggleRegisterNotice() {
@@ -463,15 +444,7 @@
     }
 
     function addTestCommission() {
-      state.commissionBalance += 10000;
-      state.commHistory.unshift({
-        isRequestCard: false,
-        title: 'Commission Balance Added',
-        sub: new Date().toLocaleTimeString(),
-        amountText: '+10,000 LKR',
-        positive: true
-      });
-      save();
+      alert('Commission balance එක server එකෙන් පමණක් යාවත්කාලීන කළ හැක.');
     }
 
     function openForm(mode) {
@@ -496,12 +469,7 @@
     }
 
     function addFloat() {
-      const val = prompt('Add Mob Cash Balance (LKR):', '10000');
-      const num = Number(val);
-      if (!num || num <= 0) return;
-      state.balance += num;
-      save();
-      document.getElementById('status-note').textContent = `+${num.toLocaleString()} LKR Added`;
+      alert('Top Up ක්‍රියාව server manager විසින් පමණක් සිදු කළ යුතුය.');
     }
 
     function setLimit() {
@@ -535,6 +503,10 @@
       const amount = Number(document.getElementById('dep-amt').value);
       const btn = document.getElementById('dep-submit-btn');
 
+      if (!userId || !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(amount)) {
+        showDepositFeedback('නිවැරදි User ID එකක් සහ 1 LKR හෝ ඊට වැඩි පූර්ණ මුදලක් ඇතුළත් කරන්න.', true);
+        return;
+      }
       if (amount > state.balance) {
         showDepositFeedback('Insufficient Mob Cash Balance!', true);
         return;
@@ -545,14 +517,17 @@
 
       try {
         const res = await window.processRegisteredUserDeposit(userId, amount);
+        if (!res || res.ok !== true || !Number.isFinite(Number(res.balance)) || !Number.isFinite(Number(res.commissionBalance))) {
+          throw new Error(res?.message || 'Server did not return verified balances.');
+        }
         if (!res.ok) {
           showDepositFeedback(res.message, true);
           return;
         }
 
         const commEarned = amount * 0.05;
-        state.balance -= amount;
-        state.commissionBalance += commEarned;
+        state.balance = Number(res.balance);
+        state.commissionBalance = Number(res.commissionBalance);
 
         const tx = {
           id: 'DEP-' + Math.floor(10000 + Math.random() * 90000),
@@ -587,82 +562,65 @@
       }
     }
 
-    function submitWithdraw(e) {
+    async function submitWithdraw(e) {
       e.preventDefault();
       const code = document.getElementById('wd-code').value.trim().toUpperCase();
       const userId = document.getElementById('wd-uid').value.trim();
       const amount = Number(document.getElementById('wd-amt').value);
-
-      const commEarned = amount * 0.02;
-      state.balance += amount;
-      state.commissionBalance += commEarned;
-
-      const tx = {
-        id: 'WDR-' + Math.floor(10000 + Math.random() * 90000),
-        type: 'Withdraw',
-        sign: '+',
-        userId,
-        code,
-        amount,
-        commEarned,
-        time: new Date().toLocaleTimeString()
-      };
-
-      state.history.unshift(tx);
-      state.commHistory.unshift({
-        isRequestCard: false,
-        title: `Withdraw Comition (2%) • Code: ${code}`,
-        sub: `On LKR ${amount.toLocaleString()} • ${tx.time}`,
-        amountText: `+${commEarned.toLocaleString()} LKR`,
-        positive: true
-      });
-
-      window.dispatchEvent(new CustomEvent('fxbetMobCashTransaction', { detail: tx }));
-      save();
-      e.target.reset();
-      document.getElementById('status-note').textContent = `Withdraw +${amount.toLocaleString()} | +${commEarned.toLocaleString()} Com`;
-      alert(`Withdraw Success!\n+${amount.toLocaleString()} LKR to Balance\n+${commEarned.toLocaleString()} LKR (2%) added to Commission.`);
+      if (!code || !userId || !Number.isSafeInteger(amount) || amount <= 0) {
+        alert('Withdrawal Code, User ID සහ නිවැරදි මුදල ඇතුළත් කරන්න.');
+        return;
+      }
+      if (!window.fxbetBackend || typeof window.fxbetBackend.withdraw !== 'function') {
+        alert('Withdrawal verification server එක configure කර නැත. කිසිදු balance වෙනසක් සිදු කර නැත.');
+        return;
+      }
+      try {
+        const result = await window.fxbetBackend.withdraw({ code, userId, amount });
+        if (!result || result.ok !== true || !Number.isFinite(Number(result.balance)) || !Number.isFinite(Number(result.commissionBalance))) {
+          throw new Error(result?.message || 'Withdrawal code verification failed.');
+        }
+        state.balance = Number(result.balance);
+        state.commissionBalance = Number(result.commissionBalance);
+        if (Array.isArray(result.history)) state.history = result.history;
+        if (Array.isArray(result.commHistory)) state.commHistory = result.commHistory;
+        save();
+        e.target.reset();
+        document.getElementById('status-note').textContent = 'Withdrawal verified by server';
+        alert('Server verification successful.');
+      } catch (error) {
+        alert(error.message || 'Withdrawal failed.');
+      }
     }
 
-    function submitCommRequest(e) {
+    async function submitCommRequest(e) {
       e.preventDefault();
       const mobcashId = document.getElementById('comm-mobcash-id').value.trim();
       const reqAmount = Number(document.getElementById('comm-req-amt').value);
-
-      if (state.commissionBalance < 10000) {
-        alert('Commission Withdrawal Request දැමීමට අවම Commission Balance එක Rs. 10,000 හෝ ඊට වැඩි විය යුතුය.');
+      if (!mobcashId || !Number.isSafeInteger(reqAmount) || reqAmount < 10000) {
+        alert('නිවැරදි Mobcash ID එකක් සහ අවම Rs. 10,000 පූර්ණ මුදලක් ඇතුළත් කරන්න.');
         return;
       }
-
-      if (!reqAmount || reqAmount < 10000) {
-        alert('අවම Commission Withdrawal මුදල Rs. 10,000 හෝ ඊට වැඩි විය යුතුය.');
+      if (!window.fxbetBackend || typeof window.fxbetBackend.requestCommissionWithdrawal !== 'function') {
+        alert('Commission withdrawal server එක configure කර නැත. Code එකක් හෝ balance අඩු කිරීමක් සිදු කර නැත.');
         return;
       }
-
-      if (reqAmount > state.commissionBalance) {
-        alert(`Commission Balance මදි! දැනට ඇති Balance එක: Rs. ${state.commissionBalance.toLocaleString()}`);
-        return;
+      try {
+        const result = await window.fxbetBackend.requestCommissionWithdrawal({ mobcashId, amount: reqAmount });
+        if (!result || result.ok !== true || !result.code || !Number.isFinite(Number(result.commissionBalance))) {
+          throw new Error(result?.message || 'Server could not approve the request.');
+        }
+        state.commissionBalance = Number(result.commissionBalance);
+        document.getElementById('comm-card-amt').textContent = `Rs. ${reqAmount.toLocaleString()}`;
+        document.getElementById('comm-card-id').textContent = mobcashId;
+        document.getElementById('comm-card-code').textContent = result.code;
+        document.getElementById('comm-code-card').classList.remove('hidden');
+        if (Array.isArray(result.commHistory)) state.commHistory = result.commHistory;
+        save();
+        e.target.reset();
+      } catch (error) {
+        alert(error.message || 'Commission request failed.');
       }
-
-      state.commissionBalance -= reqAmount;
-      const code = 'FXC-' + Math.floor(100000 + Math.random() * 900000);
-
-      document.getElementById('comm-card-amt').textContent = `Rs. ${reqAmount.toLocaleString()}`;
-      document.getElementById('comm-card-id').textContent = mobcashId;
-      document.getElementById('comm-card-code').textContent = code;
-      document.getElementById('comm-code-card').classList.remove('hidden');
-
-      state.commHistory.unshift({
-        isRequestCard: true,
-        code,
-        mobcashId,
-        amount: reqAmount,
-        time: new Date().toLocaleTimeString()
-      });
-
-      save();
-      e.target.reset();
-      alert(`Code: ${code}\nලැබුණු Code එක Manager වෙත යවා withdrawal එක ලබා ගන්න.`);
     }
 
     function copyCommCode() {
