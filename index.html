@@ -103,8 +103,8 @@
 
         <div id="top-menu" class="hidden absolute top-14 left-4 z-30 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 space-y-1">
           <button type="button" onclick="openCommissionView()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center justify-between">
-            <span>Comishan</span>
-            <span class="text-xs text-blue-600">5% / 2%</span>
+            <span>Commission</span>
+            <span class="text-xs text-blue-600">Deposit 5% / Withdrawal 2%</span>
           </button>
           <div class="h-px bg-slate-100 mx-2"></div>
           <button type="button" onclick="handleLogout()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 flex items-center justify-between">
@@ -116,36 +116,52 @@
 
       <!-- COMMISSION VIEW -->
       <section id="commission-view" class="hidden p-4 space-y-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <div class="flex items-center justify-between">
-            <button type="button" onclick="closeCommissionView()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">← Back</button>
-            <span class="text-sm font-extrabold text-slate-800">COMISHAN</span>
+            <button type="button" onclick="closeCommissionView()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">
+              ← Back
+            </button>
+            <span class="text-xs font-bold text-slate-500">COMMISSION</span>
           </div>
+
           <div class="rounded-xl bg-slate-900 text-white p-4">
             <div class="text-xs font-semibold text-slate-300">Total Commission</div>
             <div id="commission-balance" class="text-2xl font-extrabold mt-1">0.00 LKR</div>
-            <div class="text-[11px] text-slate-300 mt-1">Deposit 5% + Withdrawal 2%</div>
+            <div class="text-[11px] text-slate-300 mt-1">Deposit Commission + Withdrawal Commission</div>
           </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-              <div class="text-xs font-bold text-emerald-800">Deposit Total (5%)</div>
-              <div id="deposit-commission-total" class="text-lg font-extrabold text-emerald-700 mt-1">0.00</div>
-              <div class="text-[10px] text-emerald-700">LKR</div>
+              <div class="text-xs font-bold text-emerald-800">Deposit Commission</div>
+              <div class="text-[11px] text-emerald-700 mt-1">Rate: 5%</div>
+              <div id="deposit-commission-total" class="text-lg font-extrabold text-emerald-900 mt-1">0.00 LKR</div>
             </div>
             <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
-              <div class="text-xs font-bold text-blue-800">Withdrawal Total (2%)</div>
-              <div id="withdraw-commission-total" class="text-lg font-extrabold text-blue-700 mt-1">0.00</div>
-              <div class="text-[10px] text-blue-700">LKR</div>
+              <div class="text-xs font-bold text-blue-800">Withdrawal Commission</div>
+              <div class="text-[11px] text-blue-700 mt-1">Rate: 2%</div>
+              <div id="withdraw-commission-total" class="text-lg font-extrabold text-blue-900 mt-1">0.00 LKR</div>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-emerald-800">Deposit Comishan — 5%</h3><span id="deposit-commission-count" class="text-[11px] font-bold text-slate-500">0</span></div>
-          <div id="deposit-commission-list" class="space-y-2 max-h-72 overflow-y-auto text-xs"><div class="text-center py-4 text-slate-400">No deposit commission records yet.</div></div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-emerald-800">Deposit Commission — Deposit ID</h3>
+            <span class="text-xs font-bold text-emerald-700">5%</span>
+          </div>
+          <div id="deposit-commission-list" class="space-y-2 max-h-72 overflow-y-auto text-xs">
+            <div class="text-center py-4 text-slate-400">No deposit commission records yet.</div>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-blue-800">Withdrawal Comishan — 2%</h3><span id="withdraw-commission-count" class="text-[11px] font-bold text-slate-500">0</span></div>
-          <div id="withdraw-commission-list" class="space-y-2 max-h-72 overflow-y-auto text-xs"><div class="text-center py-4 text-slate-400">No withdrawal commission records yet.</div></div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-blue-800">Withdrawal Commission — Withdrawal ID</h3>
+            <span class="text-xs font-bold text-blue-700">2%</span>
+          </div>
+          <div id="withdraw-commission-list" class="space-y-2 max-h-72 overflow-y-auto text-xs">
+            <div class="text-center py-4 text-slate-400">No withdrawal commission records yet.</div>
+          </div>
         </div>
       </section>
 
@@ -214,7 +230,7 @@
                   class="w-full rounded-xl bg-[#f8fafc] border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#6b9e2b]" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Deposit Amount (LKR) • +5% Comition</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Deposit Amount (LKR) • 5% Commission</label>
                 <input type="number" id="dep-amt" required min="10" step="10" placeholder="1000"
                   class="w-full rounded-xl bg-[#f8fafc] border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#6b9e2b]" />
               </div>
@@ -223,7 +239,7 @@
               <div id="dep-feedback" class="hidden rounded-xl p-3 text-xs font-bold"></div>
 
               <button type="submit" id="dep-submit-btn" class="w-full btn-deposit-green py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white">
-                Deposit (- Balance / +5% Comition)
+                Deposit (- Balance / +5% Commission)
               </button>
             </form>
 
@@ -241,13 +257,13 @@
                     class="w-full rounded-xl bg-[#f8fafc] border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#2196f3]" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-slate-600 mb-1">Amount (LKR) • +2% Com</label>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Amount (LKR) • +2% Commission</label>
                   <input type="number" id="wd-amt" required min="10" step="10" placeholder="1000"
                     class="w-full rounded-xl bg-[#f8fafc] border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#2196f3]" />
                 </div>
               </div>
               <button type="submit" class="w-full btn-withdraw-blue py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white">
-                Withdraw (+ Balance / +2% Comition)
+                Withdraw (+ Balance / +2% Commission)
               </button>
             </form>
           </div>
@@ -406,8 +422,7 @@
 
     function handleLogout() {
       document.getElementById('top-menu').classList.add('hidden');
-      document.getElementById("commission-view").classList.add("hidden");
-      document.getElementById("main-dashboard").classList.remove("hidden");
+      closeCommissionView();
       closeForm();
       window.agentSignOut?.().catch(console.error);
       authorizedAgent = null;
@@ -437,13 +452,15 @@
       document.getElementById('main-dashboard').classList.remove('hidden');
     }
 
+
+
     function openForm(mode) {
       document.getElementById('top-menu').classList.add('hidden');
       const isDep = mode === 'deposit';
       document.getElementById('action-panel').classList.remove('hidden');
       document.getElementById('panel-title').textContent = isDep
-        ? 'FXBET MOB CASH — Deposit (5% Comition)'
-        : 'FXBET MOB CASH — Withdraw (2% Comition)';
+        ? 'FXBET MOB CASH — Deposit (5% Commission)'
+        : 'FXBET MOB CASH — Withdraw (2% Commission)';
       document.getElementById('form-deposit').classList.toggle('hidden', !isDep);
       document.getElementById('form-withdraw').classList.toggle('hidden', isDep);
       const fb = document.getElementById('dep-feedback');
@@ -458,14 +475,6 @@
       document.getElementById('history-panel').classList.toggle('hidden');
     }
 
-    function addFloat() {
-      const val = prompt('Add Mob Cash Balance (LKR):', '10000');
-      const num = Number(val);
-      if (!num || num <= 0) return;
-      state.balance += num;
-      save();
-      document.getElementById('status-note').textContent = `+${num.toLocaleString()} LKR Added`;
-    }
 
     function setLimit() {
       const val = prompt('Set Limit (LKR):', String(state.limit));
@@ -546,7 +555,7 @@
         showDepositFeedback('Connection error: ' + (err.message || 'Try again'), true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Deposit (- Balance / +5% Comition)';
+        btn.textContent = 'Deposit (- Balance / +5% Commission)';
       }
     }
 
@@ -587,43 +596,26 @@
       alert(`Withdraw Success!\n+${amount.toLocaleString()} LKR to Balance\n+${commEarned.toLocaleString()} LKR (2%) added to Commission.`);
     }
 
+
     function render() {
       document.getElementById('main-balance').textContent = formatCommaSpace(state.balance);
+      const depositCommission = state.history
+        .filter(item => item.type === 'Deposit')
+        .reduce((sum, item) => sum + Number(item.commEarned || 0), 0);
+      const withdrawCommission = state.history
+        .filter(item => item.type === 'Withdraw')
+        .reduce((sum, item) => sum + Number(item.commEarned || 0), 0);
+      const totalCommission = depositCommission + withdrawCommission;
+      state.commissionBalance = totalCommission;
+
+      document.getElementById('commission-balance').textContent = formatCommaSpace(totalCommission);
+      document.getElementById('deposit-commission-total').textContent = formatCommaSpace(depositCommission) + ' LKR';
+      document.getElementById('withdraw-commission-total').textContent = formatCommaSpace(withdrawCommission) + ' LKR';
       document.getElementById('limit-val').textContent = Number(state.limit).toLocaleString();
       document.getElementById('tx-count').textContent = String(state.history.length);
 
       const pct = Math.max(6, Math.min(100, (state.balance / Math.max(1, state.limit)) * 100));
       document.getElementById('balance-bar').style.width = pct + '%';
-
-      // Commission totals and histories are calculated from actual transaction records.
-      const depositTxs = state.history.filter(item => item.type === 'Deposit');
-      const withdrawTxs = state.history.filter(item => item.type === 'Withdraw');
-      const depositTotal = depositTxs.reduce((sum, item) => sum + Number(item.commEarned || 0), 0);
-      const withdrawTotal = withdrawTxs.reduce((sum, item) => sum + Number(item.commEarned || 0), 0);
-      const allCommission = depositTotal + withdrawTotal;
-      document.getElementById('commission-balance').textContent = formatCommaSpace(allCommission) + ' LKR';
-      document.getElementById('deposit-commission-total').textContent = formatCommaSpace(depositTotal);
-      document.getElementById('withdraw-commission-total').textContent = formatCommaSpace(withdrawTotal);
-      document.getElementById('deposit-commission-count').textContent = String(depositTxs.length) + ' records';
-      document.getElementById('withdraw-commission-count').textContent = String(withdrawTxs.length) + ' records';
-
-      const depositCommissionList = document.getElementById('deposit-commission-list');
-      depositCommissionList.innerHTML = depositTxs.length ? depositTxs.map(item => `
-        <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0"><div class="font-extrabold text-slate-900">Deposit ID: ${item.id}</div>
-          <div class="text-[11px] text-slate-600">Player ID: ${item.userId} • Amount: ${Number(item.amount).toLocaleString()} LKR</div>
-          <div class="text-[11px] text-slate-500">${item.time || ''}</div></div>
-          <div class="font-extrabold text-emerald-700 shrink-0">+${Number(item.commEarned || 0).toLocaleString()} LKR</div>
-        </div>`).join('') : '<div class="text-center py-4 text-slate-400">No deposit commission records yet.</div>';
-
-      const withdrawCommissionList = document.getElementById('withdraw-commission-list');
-      withdrawCommissionList.innerHTML = withdrawTxs.length ? withdrawTxs.map(item => `
-        <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0"><div class="font-extrabold text-slate-900">Withdrawal ID: ${item.id}</div>
-          <div class="text-[11px] text-slate-600">Player ID: ${item.userId} • Code: ${item.code || '-'}</div>
-          <div class="text-[11px] text-slate-500">Amount: ${Number(item.amount).toLocaleString()} LKR • ${item.time || ''}</div></div>
-          <div class="font-extrabold text-blue-700 shrink-0">+${Number(item.commEarned || 0).toLocaleString()} LKR</div>
-        </div>`).join('') : '<div class="text-center py-4 text-slate-400">No withdrawal commission records yet.</div>';
 
       const list = document.getElementById('history-items');
       if (!state.history.length) {
@@ -646,7 +638,29 @@
         `).join('');
       }
 
+      const depositList = document.getElementById('deposit-commission-list');
+      const withdrawList = document.getElementById('withdraw-commission-list');
 
+      const depositItems = state.history.filter(item => item.type === 'Deposit');
+      const withdrawItems = state.history.filter(item => item.type === 'Withdraw');
+
+      const commissionRow = (item, type) => `
+        <div class="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900">${type} ID: ${item.id}</div>
+            <div class="text-[11px] text-slate-500">Player ID: ${item.userId} • Transaction: ${Number(item.amount).toLocaleString()} LKR • ${item.time}</div>
+          </div>
+          <div class="font-extrabold shrink-0 text-emerald-700">+${Number(item.commEarned || 0).toLocaleString()} LKR</div>
+        </div>
+      `;
+
+      depositList.innerHTML = depositItems.length
+        ? depositItems.map(item => commissionRow(item, 'Deposit')).join('')
+        : '<div class="text-center py-4 text-slate-400">No deposit commission records yet.</div>';
+
+      withdrawList.innerHTML = withdrawItems.length
+        ? withdrawItems.map(item => commissionRow(item, 'Withdrawal')).join('')
+        : '<div class="text-center py-4 text-slate-400">No withdrawal commission records yet.</div>';
     }
 
     checkAuth();
