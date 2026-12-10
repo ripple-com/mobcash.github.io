@@ -201,6 +201,18 @@
             </button>
           </div>
 
+          <!-- Latest Transaction Receipt Banner (Download PNG) -->
+          <div id="latest-receipt-box" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="receipt-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">SUCCESS RECEIPT</span>
+              <button type="button" onclick="hideLatestReceipt()" class="text-xs font-bold text-slate-400 hover:text-slate-700">✕</button>
+            </div>
+            <div id="receipt-summary-text" class="text-xs text-slate-700 space-y-1"></div>
+            <button type="button" onclick="downloadCurrentReceiptPng()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide flex items-center justify-center gap-2">
+              <span>⬇ Download PNG Receipt</span>
+            </button>
+          </div>
+
           <!-- Deposit / Withdraw Form Card -->
           <div id="action-panel" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -304,6 +316,7 @@
     let unsubscribeAgentDoc = null;
 
     window.isAgentAuthorized = () => !!authorizedAgent && !!auth.currentUser;
+    window.getAgentEposCode = () => agentEposCode;
     window.agentSignOut = () => {
       if (unsubscribeAgentDoc) { unsubscribeAgentDoc(); unsubscribeAgentDoc = null; }
       return signOut(auth);
@@ -519,8 +532,150 @@
       balance: 0,
       commissionBalance: 0,
       limit: 100000,
-      history: []
+      history: [],
+      latestReceipt: null
     };
+
+    function generateReceiptPng(receipt) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 820;
+      const ctx = canvas.getContext('2d');
+
+      const isDeposit = receipt.type === 'Deposit';
+      const accentColor = isDeposit ? '#6b9e2b' : '#2196f3';
+
+      // Background
+      ctx.fillStyle = '#eef1f5';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Card container
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(36, 36, canvas.width - 72, canvas.height - 72, 28);
+      ctx.fill();
+
+      // Header band
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(36, 36, canvas.width - 72, 130, [28, 28, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = '800 16px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FXBET MOB CASH', canvas.width / 2, 82);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px Outfit, sans-serif';
+      ctx.fillText(isDeposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT', canvas.width / 2, 124);
+
+      // Status pill
+      ctx.fillStyle = isDeposit ? '#dcfce7' : '#dbeafe';
+      ctx.beginPath();
+      ctx.roundRect(canvas.width / 2 - 90, 190, 180, 36, 18);
+      ctx.fill();
+
+      ctx.fillStyle = isDeposit ? '#166534' : '#1e40af';
+      ctx.font = '800 14px Outfit, sans-serif';
+      ctx.fillText('COMPLETED', canvas.width / 2, 213);
+
+      // Amount box
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(68, 246, canvas.width - 136, 104, 18);
+      ctx.fill();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 14px Outfit, sans-serif';
+      ctx.fillText('TRANSACTION AMOUNT', canvas.width / 2, 278);
+
+      ctx.fillStyle = accentColor;
+      ctx.font = '800 32px Outfit, sans-serif';
+      ctx.fillText(`${Number(receipt.amount || 0).toLocaleString()} LKR`, canvas.width / 2, 322);
+
+      // Details rows
+      const rows = [
+        ['Transaction ID', receipt.id || '—'],
+        ['Player User ID', receipt.userId || '—'],
+        ['Withdrawal Code', receipt.code && receipt.code !== '-' ? receipt.code : 'N/A'],
+        ['Commission (' + (isDeposit ? '5%' : '2%') + ')', `+${Number(receipt.commEarned || 0).toLocaleString()} LKR`],
+        ['Agent EPOS', receipt.epos || window.getAgentEposCode?.() || 'FX-AGENT'],
+        ['Date & Time', receipt.time || new Date().toLocaleString()]
+      ];
+
+      let y = 395;
+      rows.forEach(([label, value], idx) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 15px Outfit, sans-serif';
+        ctx.fillText(label, 72, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 15px Outfit, sans-serif';
+        ctx.fillText(String(value), canvas.width - 72, y);
+
+        if (idx < rows.length - 1) {
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(72, y + 20);
+          ctx.lineTo(canvas.width - 72, y + 20);
+          ctx.stroke();
+        }
+        y += 52;
+      });
+
+      // Footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 13px Outfit, sans-serif';
+      ctx.fillText('Official FXBET MOB CASH Transaction Slip', canvas.width / 2, 742);
+
+      const link = document.createElement('a');
+      const safeId = String(receipt.id || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '');
+      link.download = `${safeId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function showLatestReceipt(receipt) {
+      state.latestReceipt = receipt;
+      const box = document.getElementById('latest-receipt-box');
+      const badge = document.getElementById('receipt-badge');
+      const summary = document.getElementById('receipt-summary-text');
+
+      const isDep = receipt.type === 'Deposit';
+      box.className = `bg-white rounded-2xl p-4 shadow-sm border space-y-3 ${isDep ? 'border-emerald-200' : 'border-blue-200'}`;
+      badge.className = `text-xs font-extrabold px-2.5 py-1 rounded-full ${isDep ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`;
+      badge.textContent = `${receipt.type.toUpperCase()} RECEIPT READY`;
+
+      summary.innerHTML = `
+        <div><b>ID:</b> ${receipt.id} • <b>Player:</b> ${receipt.userId}</div>
+        <div><b>Amount:</b> ${Number(receipt.amount).toLocaleString()} LKR • <b>Commission:</b> +${Number(receipt.commEarned).toLocaleString()} LKR</div>
+        ${receipt.code && receipt.code !== '-' ? `<div><b>Code:</b> ${receipt.code}</div>` : ''}
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function hideLatestReceipt() {
+      document.getElementById('latest-receipt-box').classList.add('hidden');
+    }
+
+    function downloadCurrentReceiptPng() {
+      if (!state.latestReceipt) return;
+      generateReceiptPng(state.latestReceipt);
+    }
+
+    function downloadHistoryReceiptPng(index) {
+      const item = state.history[index];
+      if (!item) return;
+      generateReceiptPng({
+        ...item,
+        epos: window.getAgentEposCode?.() || 'FX-AGENT'
+      });
+    }
 
     async function syncCommissionHistory() {
       if (!window.loadAgentCommissions || !window.isAgentAuthorized?.()) return;
@@ -548,6 +703,7 @@
       document.getElementById('top-menu').classList.add('hidden');
       closeCommissionView();
       closeForm();
+      hideLatestReceipt();
       window.agentSignOut?.().catch(console.error);
       checkAuth();
     }
@@ -634,11 +790,21 @@
           return;
         }
 
-        const commEarned = amount * 0.05;
+        const commEarned = Number((amount * 0.05).toFixed(2));
         await syncCommissionHistory();
         e.target.reset();
         document.getElementById('status-note').textContent = `Deposit -${amount.toLocaleString()} | +${commEarned.toLocaleString()} Com`;
         showDepositFeedback(`Deposit සාර්ථකයි! ID ${userId} ගිණුමට ${amount.toLocaleString()} LKR බැර විය (+${commEarned.toLocaleString()} LKR Com).`, false);
+        showLatestReceipt({
+          id: transactionId,
+          type: 'Deposit',
+          userId,
+          code: '-',
+          amount,
+          commEarned,
+          epos: window.getAgentEposCode?.() || 'FX-AGENT',
+          time: new Date().toLocaleString()
+        });
       } catch (err) {
         showDepositFeedback('Error: ' + (err.message || 'Try again'), true);
       } finally {
@@ -675,6 +841,16 @@
         await syncCommissionHistory();
         e.target.reset();
         document.getElementById('status-note').textContent = `Withdraw +${amount.toLocaleString()} | +${commEarned.toLocaleString()} Com`;
+        showLatestReceipt({
+          id: transactionId,
+          type: 'Withdraw',
+          userId,
+          code,
+          amount,
+          commEarned,
+          epos: window.getAgentEposCode?.() || 'FX-AGENT',
+          time: new Date().toLocaleString()
+        });
         alert(`Withdraw Success!\n+${amount.toLocaleString()} LKR added to Mob Cash Balance\n+${commEarned.toLocaleString()} LKR (2%) added to Commission.`);
       } catch (error) {
         alert('Withdrawal save කිරීමට නොහැකි විය: ' + (error.message || 'Try again'));
@@ -708,9 +884,9 @@
       if (!state.history.length) {
         list.innerHTML = '<div class="text-center py-4 text-slate-400">No transactions yet.</div>';
       } else {
-        list.innerHTML = state.history.map(item => `
-          <div class="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3 flex items-center justify-between">
-            <div>
+        list.innerHTML = state.history.map((item, idx) => `
+          <div class="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
               <div class="font-bold text-slate-900">
                 ${item.type} • ID: ${item.userId}
               </div>
@@ -718,8 +894,13 @@
                 ${item.code !== '-' ? 'Code: ' + item.code + ' • ' : ''}Com: +${item.commEarned.toLocaleString()} LKR • ${item.time}
               </div>
             </div>
-            <div class="font-extrabold ${item.sign === '-' ? 'text-rose-600' : 'text-emerald-600'}">
-              ${item.sign}${item.amount.toLocaleString()} LKR
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="font-extrabold ${item.sign === '-' ? 'text-rose-600' : 'text-emerald-600'}">
+                ${item.sign}${item.amount.toLocaleString()} LKR
+              </div>
+              <button type="button" onclick="downloadHistoryReceiptPng(${idx})" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-extrabold">
+                PNG
+              </button>
             </div>
           </div>
         `).join('');
