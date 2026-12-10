@@ -288,6 +288,33 @@
     </footer>
   </div>
 
+  <!-- CUSTOM POPUP MODAL -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-[2px] p-5 transition-opacity duration-200">
+    <div id="custom-modal-card" class="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl border border-slate-200/90 space-y-4 transform transition-all duration-200 scale-95 opacity-0">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="custom-modal-icon" class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-extrabold text-base shrink-0">
+            i
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">FXBET MOB CASH</div>
+            <h3 id="custom-modal-title" class="text-base font-extrabold text-slate-900 leading-snug">Notice</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeCustomModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-1.5 py-0.5 rounded-lg">
+          ✕
+        </button>
+      </div>
+
+      <div id="custom-modal-message" class="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200/70 rounded-2xl p-3.5">
+      </div>
+
+      <button type="button" id="custom-modal-btn" onclick="closeCustomModal()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm transition">
+        OK
+      </button>
+    </div>
+  </div>
+
   <!-- Firebase Module -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -322,7 +349,6 @@
       return signOut(auth);
     };
 
-    // Process Withdrawal in Firebase (Adds to withdrawals, commissions, and Agent Mob Cash Balance)
     window.processAgentWithdrawal = async function (record) {
       if (!auth.currentUser || !authorizedAgent) throw new Error('Agent authentication required.');
       const amount = Number(record.amount);
@@ -331,7 +357,6 @@
         throw new Error('Invalid withdrawal details.');
       }
 
-      // 1. Save Withdrawal record
       await addDoc(collection(db, 'withdrawals'), {
         transactionId: String(record.transactionId || ''),
         playerId: String(record.playerId || ''),
@@ -342,7 +367,6 @@
         createdAt: serverTimestamp()
       });
 
-      // 2. Save Commission record
       await addDoc(collection(db, 'commissions'), {
         transactionId: String(record.transactionId || ''),
         type: 'Withdrawal',
@@ -356,14 +380,12 @@
         createdAt: serverTimestamp()
       });
 
-      // 3. Increase Agent's Mob Cash Balance in Firestore
       await updateDoc(doc(db, 'agents', authorizedAgent), {
         balance: increment(amount),
         updatedAt: serverTimestamp()
       });
     };
 
-    // Load Agent's Commission & Transaction History from Firestore
     window.loadAgentCommissions = async function () {
       if (!auth.currentUser || !authorizedAgent) throw new Error('Agent authentication required.');
       const q = query(collection(db, 'commissions'), where('agentUid', '==', authorizedAgent));
@@ -385,7 +407,6 @@
       }).sort((a, b) => b.timestamp - a.timestamp);
     };
 
-    // Process Deposit (Deducts from Agent Mob Cash Balance in Firestore)
     window.processRegisteredUserDeposit = async function (userId, amount, transactionId) {
       if (!auth.currentUser || !authorizedAgent) throw new Error('Agent authentication required.');
       const cleanId = String(userId).trim();
@@ -393,7 +414,6 @@
         return { ok: false, message: 'නිවැරදි ඉලක්කම් 10ක Registered User ID එකක් සහ මුදලක් ඇතුළත් කරන්න.' };
       }
 
-      // Check latest live balance from Firestore
       const agentRef = doc(db, 'agents', authorizedAgent);
       const agentSnap = await getDoc(agentRef);
       if (!agentSnap.exists() || agentSnap.data()?.active !== true) {
@@ -413,19 +433,16 @@
         };
       }
 
-      // 1. Add to Player balance
       await updateDoc(playerRef, {
         balance: increment(amount),
         lastDepositAt: serverTimestamp()
       });
 
-      // 2. Deduct from Agent Mob Cash balance
       await updateDoc(agentRef, {
         balance: increment(-amount),
         updatedAt: serverTimestamp()
       });
 
-      // 3. Save Deposit log
       await addDoc(collection(db, 'deposits'), {
         profileId: cleanId,
         amount: amount,
@@ -435,7 +452,6 @@
         createdAt: serverTimestamp()
       });
 
-      // 4. Save Commission log
       const commissionAmount = Number((amount * 0.05).toFixed(2));
       await addDoc(collection(db, 'commissions'), {
         transactionId: transactionId || null,
@@ -456,8 +472,9 @@
       if (unsubscribeAgentDoc) unsubscribeAgentDoc();
       unsubscribeAgentDoc = onSnapshot(doc(db, 'agents', uid), snap => {
         if (!snap.exists() || snap.data()?.active !== true) {
-          alert('ඔබගේ Agent ගිණුම Master විසින් Deactivate කර ඇත.');
-          handleLogout();
+          showPopup('ඔබගේ Agent ගිණුම Master විසින් Deactivate කර ඇත.', 'Account Deactivated', 'error', () => {
+            handleLogout();
+          });
           return;
         }
         const data = snap.data();
@@ -536,7 +553,56 @@
       latestReceipt: null
     };
 
-    // HD (2x High-DPI) PNG Receipt without Commission
+    let modalResolveCallback = null;
+
+    function showPopup(message, title = 'Notice', type = 'info', onClose = null) {
+      const modal = document.getElementById('custom-modal');
+      const card = document.getElementById('custom-modal-card');
+      const icon = document.getElementById('custom-modal-icon');
+      const titleEl = document.getElementById('custom-modal-title');
+      const msgEl = document.getElementById('custom-modal-message');
+      const btn = document.getElementById('custom-modal-btn');
+
+      modalResolveCallback = typeof onClose === 'function' ? onClose : null;
+      titleEl.textContent = title;
+      msgEl.textContent = String(message || '');
+
+      if (type === 'success') {
+        icon.className = 'w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-extrabold text-base shrink-0';
+        icon.textContent = '✓';
+        btn.className = 'w-full py-3 rounded-xl bg-[#6b9e2b] hover:bg-[#5d8c24] active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm transition';
+      } else if (type === 'error') {
+        icon.className = 'w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-extrabold text-base shrink-0';
+        icon.textContent = '!';
+        btn.className = 'w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm transition';
+      } else {
+        icon.className = 'w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-extrabold text-base shrink-0';
+        icon.textContent = 'i';
+        btn.className = 'w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-sm transition';
+      }
+
+      modal.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeCustomModal() {
+      const modal = document.getElementById('custom-modal');
+      const card = document.getElementById('custom-modal-card');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        if (modalResolveCallback) {
+          const cb = modalResolveCallback;
+          modalResolveCallback = null;
+          cb();
+        }
+      }, 150);
+    }
+
     function generateReceiptPng(receipt) {
       const scale = 2;
       const width = 640;
@@ -554,24 +620,20 @@
       const isDeposit = receipt.type === 'Deposit';
       const accentColor = isDeposit ? '#6b9e2b' : '#2196f3';
 
-      // Outer background
       ctx.fillStyle = '#eef1f5';
       ctx.fillRect(0, 0, width, height);
 
-      // Card container
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.roundRect(36, 36, width - 72, height - 72, 28);
       ctx.fill();
 
-      // Subtle card border
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(36, 36, width - 72, height - 72, 28);
       ctx.stroke();
 
-      // Header band
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.roundRect(36, 36, width - 72, 132, [28, 28, 0, 0]);
@@ -586,7 +648,6 @@
       ctx.font = '800 28px Outfit, sans-serif';
       ctx.fillText(isDeposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT', width / 2, 126);
 
-      // Status badge
       ctx.fillStyle = isDeposit ? '#dcfce7' : '#dbeafe';
       ctx.beginPath();
       ctx.roundRect(width / 2 - 92, 192, 184, 36, 18);
@@ -596,7 +657,6 @@
       ctx.font = '800 14px Outfit, sans-serif';
       ctx.fillText('COMPLETED', width / 2, 215);
 
-      // Amount card
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.roundRect(68, 248, width - 136, 108, 18);
@@ -616,7 +676,6 @@
       ctx.font = '800 34px Outfit, sans-serif';
       ctx.fillText(`${Number(receipt.amount || 0).toLocaleString()} LKR`, width / 2, 326);
 
-      // Details rows (Commission removed)
       const rows = [
         ['Transaction ID', receipt.id || '—'],
         ['Player User ID', receipt.userId || '—'],
@@ -648,7 +707,6 @@
         y += 56;
       });
 
-      // Footer
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 13px Outfit, sans-serif';
@@ -717,7 +775,7 @@
     }
 
     function contactManagerAction() {
-      alert('Contact to Manager: Please contact your FXBET MOB CASH Manager to register an account.');
+      showPopup('Please contact your FXBET MOB CASH Manager to register an account.', 'Contact to Manager', 'info');
     }
 
     function handleLogout() {
@@ -775,7 +833,7 @@
 
     function refreshBalance() {
       syncCommissionHistory();
-      alert('Current Mob Cash Balance: ' + formatCommaSpace(state.balance) + ' LKR');
+      showPopup(`Current Mob Cash Balance: ${formatCommaSpace(state.balance)} LKR`, 'Mob Cash Balance', 'info');
     }
 
     function showDepositFeedback(msg, isError = true) {
@@ -842,7 +900,7 @@
       const btn = document.getElementById('wd-submit-btn');
 
       if (!Number.isFinite(amount) || amount <= 0) {
-        alert('කරුණාකර නිවැරදි Withdrawal මුදලක් ඇතුළත් කරන්න.');
+        showPopup('කරුණාකර නිවැරදි Withdrawal මුදලක් ඇතුළත් කරන්න.', 'Invalid Amount', 'error');
         return;
       }
 
@@ -872,9 +930,13 @@
           epos: window.getAgentEposCode?.() || 'FX-AGENT',
           time: new Date().toLocaleString()
         });
-        alert(`Withdraw Success!\n+${amount.toLocaleString()} LKR added to Mob Cash Balance\n+${commEarned.toLocaleString()} LKR (2%) added to Commission.`);
+        showPopup(
+          `+${amount.toLocaleString()} LKR added to Mob Cash Balance\n+${commEarned.toLocaleString()} LKR (2%) added to Commission.`,
+          'Withdraw Success',
+          'success'
+        );
       } catch (error) {
-        alert('Withdrawal save කිරීමට නොහැකි විය: ' + (error.message || 'Try again'));
+        showPopup('Withdrawal save කිරීමට නොහැකි විය: ' + (error.message || 'Try again'), 'Withdraw Failed', 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Withdraw (+ Balance / +2% Commission)';
