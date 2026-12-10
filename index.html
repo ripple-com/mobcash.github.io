@@ -201,7 +201,7 @@
             </button>
           </div>
 
-          <!-- Latest Transaction Receipt Banner (Download PNG) -->
+          <!-- Latest Transaction Receipt Banner (HD PNG Download) -->
           <div id="latest-receipt-box" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
             <div class="flex items-center justify-between">
               <span id="receipt-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">SUCCESS RECEIPT</span>
@@ -209,7 +209,7 @@
             </div>
             <div id="receipt-summary-text" class="text-xs text-slate-700 space-y-1"></div>
             <button type="button" onclick="downloadCurrentReceiptPng()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide flex items-center justify-center gap-2">
-              <span>⬇ Download PNG Receipt</span>
+              <span>⬇ Download HD PNG Receipt</span>
             </button>
           </div>
 
@@ -536,75 +536,96 @@
       latestReceipt: null
     };
 
+    // HD (2x High-DPI) PNG Receipt without Commission
     function generateReceiptPng(receipt) {
+      const scale = 2;
+      const width = 640;
+      const height = 760;
+
       const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = 820;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+
       const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const isDeposit = receipt.type === 'Deposit';
       const accentColor = isDeposit ? '#6b9e2b' : '#2196f3';
 
-      // Background
+      // Outer background
       ctx.fillStyle = '#eef1f5';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, width, height);
 
       // Card container
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(36, 36, canvas.width - 72, canvas.height - 72, 28);
+      ctx.roundRect(36, 36, width - 72, height - 72, 28);
       ctx.fill();
+
+      // Subtle card border
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(36, 36, width - 72, height - 72, 28);
+      ctx.stroke();
 
       // Header band
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(36, 36, canvas.width - 72, 130, [28, 28, 0, 0]);
+      ctx.roundRect(36, 36, width - 72, 132, [28, 28, 0, 0]);
       ctx.fill();
 
       ctx.fillStyle = '#60a5fa';
       ctx.font = '800 16px Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('FXBET MOB CASH', canvas.width / 2, 82);
+      ctx.fillText('FXBET MOB CASH', width / 2, 82);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 28px Outfit, sans-serif';
-      ctx.fillText(isDeposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT', canvas.width / 2, 124);
+      ctx.fillText(isDeposit ? 'DEPOSIT RECEIPT' : 'WITHDRAWAL RECEIPT', width / 2, 126);
 
-      // Status pill
+      // Status badge
       ctx.fillStyle = isDeposit ? '#dcfce7' : '#dbeafe';
       ctx.beginPath();
-      ctx.roundRect(canvas.width / 2 - 90, 190, 180, 36, 18);
+      ctx.roundRect(width / 2 - 92, 192, 184, 36, 18);
       ctx.fill();
 
       ctx.fillStyle = isDeposit ? '#166534' : '#1e40af';
       ctx.font = '800 14px Outfit, sans-serif';
-      ctx.fillText('COMPLETED', canvas.width / 2, 213);
+      ctx.fillText('COMPLETED', width / 2, 215);
 
-      // Amount box
+      // Amount card
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.roundRect(68, 246, canvas.width - 136, 104, 18);
+      ctx.roundRect(68, 248, width - 136, 108, 18);
       ctx.fill();
 
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(68, 248, width - 136, 108, 18);
+      ctx.stroke();
+
       ctx.fillStyle = '#64748b';
-      ctx.font = '700 14px Outfit, sans-serif';
-      ctx.fillText('TRANSACTION AMOUNT', canvas.width / 2, 278);
+      ctx.font = '700 13px Outfit, sans-serif';
+      ctx.fillText('TRANSACTION AMOUNT', width / 2, 280);
 
       ctx.fillStyle = accentColor;
-      ctx.font = '800 32px Outfit, sans-serif';
-      ctx.fillText(`${Number(receipt.amount || 0).toLocaleString()} LKR`, canvas.width / 2, 322);
+      ctx.font = '800 34px Outfit, sans-serif';
+      ctx.fillText(`${Number(receipt.amount || 0).toLocaleString()} LKR`, width / 2, 326);
 
-      // Details rows
+      // Details rows (Commission removed)
       const rows = [
         ['Transaction ID', receipt.id || '—'],
         ['Player User ID', receipt.userId || '—'],
         ['Withdrawal Code', receipt.code && receipt.code !== '-' ? receipt.code : 'N/A'],
-        ['Commission (' + (isDeposit ? '5%' : '2%') + ')', `+${Number(receipt.commEarned || 0).toLocaleString()} LKR`],
         ['Agent EPOS', receipt.epos || window.getAgentEposCode?.() || 'FX-AGENT'],
         ['Date & Time', receipt.time || new Date().toLocaleString()]
       ];
 
-      let y = 395;
+      let y = 406;
       rows.forEach(([label, value], idx) => {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#64748b';
@@ -614,29 +635,29 @@
         ctx.textAlign = 'right';
         ctx.fillStyle = '#0f172a';
         ctx.font = '800 15px Outfit, sans-serif';
-        ctx.fillText(String(value), canvas.width - 72, y);
+        ctx.fillText(String(value), width - 72, y);
 
         if (idx < rows.length - 1) {
           ctx.strokeStyle = '#f1f5f9';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(72, y + 20);
-          ctx.lineTo(canvas.width - 72, y + 20);
+          ctx.moveTo(72, y + 22);
+          ctx.lineTo(width - 72, y + 22);
           ctx.stroke();
         }
-        y += 52;
+        y += 56;
       });
 
       // Footer
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 13px Outfit, sans-serif';
-      ctx.fillText('Official FXBET MOB CASH Transaction Slip', canvas.width / 2, 742);
+      ctx.fillText('Official FXBET MOB CASH Transaction Slip', width / 2, 686);
 
       const link = document.createElement('a');
       const safeId = String(receipt.id || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '');
-      link.download = `${safeId}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.download = `${safeId}-HD.png`;
+      link.href = canvas.toDataURL('image/png', 1.0);
       link.click();
     }
 
@@ -653,7 +674,7 @@
 
       summary.innerHTML = `
         <div><b>ID:</b> ${receipt.id} • <b>Player:</b> ${receipt.userId}</div>
-        <div><b>Amount:</b> ${Number(receipt.amount).toLocaleString()} LKR • <b>Commission:</b> +${Number(receipt.commEarned).toLocaleString()} LKR</div>
+        <div><b>Amount:</b> ${Number(receipt.amount).toLocaleString()} LKR</div>
         ${receipt.code && receipt.code !== '-' ? `<div><b>Code:</b> ${receipt.code}</div>` : ''}
       `;
       box.classList.remove('hidden');
@@ -899,7 +920,7 @@
                 ${item.sign}${item.amount.toLocaleString()} LKR
               </div>
               <button type="button" onclick="downloadHistoryReceiptPng(${idx})" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-extrabold">
-                PNG
+                HD PNG
               </button>
             </div>
           </div>
